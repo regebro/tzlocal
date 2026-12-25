@@ -80,6 +80,10 @@ def _tz_from_env(tzenv=None):
     if tzenv[0] == ":":
         tzenv = tzenv[1:]
 
+    if not tzenv:
+        # TZ was just ":", which specifies no timezone.
+        return None
+
     # TZ specifies a file
     if os.path.isabs(tzenv) and os.path.exists(tzenv):
         # Try to see if we can figure out the name
@@ -95,8 +99,11 @@ def _tz_from_env(tzenv=None):
         tz = zoneinfo.ZoneInfo(tzenv)
         # That worked, so we return this:
         return tz
-    except zoneinfo.ZoneInfoNotFoundError:
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
         # Nope, it's something like "PST4DST" etc, we can't handle that.
+        # ZoneInfo raises ValueError (rather than ZoneInfoNotFoundError)
+        # for keys that are absolute paths or otherwise malformed, e.g.
+        # a TZ pointing at a zone file that does not exist.
         raise zoneinfo.ZoneInfoNotFoundError(
             f"tzlocal() does not support non-zoneinfo timezones like {tzenv}. \n"
             "Please use a timezone in the form of Continent/City"

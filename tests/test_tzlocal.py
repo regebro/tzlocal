@@ -57,6 +57,17 @@ def test_env(monkeypatch):
     # With a zone that doesn't exist, raises error
     pytest.raises(ZoneInfoNotFoundError, tzlocal.utils._tz_from_env, "Just Nonsense")
 
+    # A TZ that is an absolute path to a file that doesn't exist should
+    # raise the same error, not a ValueError from ZoneInfo.
+    pytest.raises(
+        ZoneInfoNotFoundError,
+        tzlocal.utils._tz_from_env,
+        tz_path(os.path.join("does", "not", "exist")),
+    )
+
+    # A TZ of just ":" specifies no timezone, like an empty TZ.
+    assert tzlocal.utils._tz_from_env(":") is None
+
 
 def test_timezone():
     # Most versions of Ubuntu
